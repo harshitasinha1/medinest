@@ -1,0 +1,51 @@
+:root {
+  /* Warm Editorial Surfaces — Soft Ivory & Sea-Slate Teal (refreshed shade) */
+  --bg-canvas: #F4F1EA;
+  --bg-surface: #FFFEFB;
+  --bg-subtle: #E9E4D9;
+  --bg-sidebar: #153030;
+  --sidebar-hover: #1E4242;
+  --sidebar-active: #C96E4B;
+  --sidebar-border: rgba(255, 254, 251, 0.1);
+
+  /* Brand — Rich Sea-Teal + Muted Copper */
+  --color-primary: #165B5B;
+  --color-primary-hover: #104545;
+  --color-primary-soft: #E1F0EF;
+  --color-accent: #1F4E54;
+  --color-accent-soft: #E4EEF0;
+  --color-warm: #C96E4B;
+  --color-warm-hover: #AE5838;
+  --color-warm-soft: #FAECE5;
+
+  /* Ink */
+  --text-primary: #172423;
+  --text-secondary: #4C5D5B;
+  --text-muted: #768482;
+  --text-inverse: #FAF7F1;
+
+  /* Soft Paper Borders */
+  --border-subtle: #E0DBD0;
+  --border-strong: #C7BFB0;
+
+  /* Semantic Status */
+  --status-success: #1D6142;
+  --status-success-bg: #E2F2E9;
+  --status-info: #1A525C;
+  --status-info-bg: #E2EFF1;
+  --status-warning: #8F510C;
+  --status-warning-bg: #FCF1DC;
+  --status-danger: #9E2F2F;
+  --status-danger-bg: #FCE9E7;
+  --status-neutral: #4B5755;
+  --status-neutral-bg: #EAE5DA;
+
+  /* Geometry & Tactile Shadows */
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --sidebar-width: 260px;
+  --sidebar-width-collapsed: 72px;
+  --topbar-height: 68px;
+  --shadow-card: 0 1px 2px rgba(23, 36, 35, 0.04), 0 8px 24px -12px rgba(23, 36, 35, 0.08);
+  --shadow-elevated: 0 16px 40px -12px rgba(23, 36, 35, 0.14);
+}
