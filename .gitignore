@@ -13,7 +13,8 @@ server/dist
 .env.*.local
 server/.env
 server/.env.local
-
+.env.*
+!.env.example
 # Logs & OS
 *.log
 .DS_Store
