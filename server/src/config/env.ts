@@ -65,4 +65,6 @@ if (parsed.data.NODE_ENV === 'production') {
 }
 
 export const env = parsed.data;
-export const corsOrigins = env.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean);
+export const corsOrigins = env.CORS_ORIGIN.split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
