@@ -121,6 +121,7 @@ export const apiServices: MediNestServices = {
   },
   inventory: {
     listMedicines: (params) => httpRequest<ApiListResponse<Medicine>>('/inventory/medicines', { query: { ...params } }),
+    addMedicine: (input) => httpRequest<ApiSingleResponse<Medicine>>('/inventory/medicines', { method: 'POST', body: input }),
     listBatches: (medicineId) => httpRequest<ApiListResponse<MedicineBatch>>('/inventory/batches', { query: { medicineId } }),
     addBatch: (input) => httpRequest<ApiSingleResponse<MedicineBatch>>('/inventory/batches', { method: 'POST', body: input }),
     adjustBatchQty: (batchId, delta, reason) =>

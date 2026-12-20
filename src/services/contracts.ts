@@ -151,6 +151,7 @@ export interface MediNestServices {
   };
   inventory: {
     listMedicines(params?: ListQueryParams): Promise<ApiListResponse<Medicine>>;
+    addMedicine(input: Omit<Medicine, 'id' | 'active'>): Promise<ApiSingleResponse<Medicine>>;
     listBatches(medicineId?: string): Promise<ApiListResponse<MedicineBatch>>;
     addBatch(input: Omit<MedicineBatch, 'id' | 'version' | 'createdAt' | 'updatedAt'>, actor: ServiceActor): Promise<ApiSingleResponse<MedicineBatch>>;
     adjustBatchQty(batchId: string, delta: number, reason: string, actor: ServiceActor): Promise<ApiSingleResponse<MedicineBatch>>;

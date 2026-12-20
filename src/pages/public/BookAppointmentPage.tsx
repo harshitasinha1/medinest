@@ -229,6 +229,9 @@ export const BookAppointmentPage: React.FC = () => {
             <Textarea {...register('reason')} rows={3} placeholder="Briefly describe symptoms or follow-up need" />
           </FormField>
 
+          <p className="text-[11px] text-ink-muted leading-relaxed">
+            By confirming, you consent to {CLINIC_CONFIG.brand.name} storing your contact and visit details solely for appointment scheduling and clinical care.
+          </p>
           <Button type="submit" size="lg" loading={isSubmitting} className="w-full sm:w-auto">
             Confirm Appointment
           </Button>

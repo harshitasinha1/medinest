@@ -11,6 +11,7 @@ import {
   Database,
   FileText,
   Home,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -35,7 +36,8 @@ import { services } from '@/services';
 import { BrandLogo } from '@/components/common/BrandLogo';
 import { CommandPalette } from '@/components/common/CommandPalette';
 import { Badge } from '@/components/ui/Badge';
-import { ConfirmDialog } from '@/components/ui/Overlays';
+import { ConfirmDialog, Modal } from '@/components/ui/Overlays';
+import { FormField, Input } from '@/components/ui/FormControls';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { notifyDataChanged, useAsyncData } from '@/hooks/useClinicData';
@@ -90,6 +92,10 @@ export const DashboardLayout: React.FC = () => {
   const [demoInfoOpen, setDemoInfoOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [pwOpen, setPwOpen] = useState(false);
+  const [currPw, setCurrPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
 
   const role: UserRole = user?.role ?? 'patient';
   const navItems = NAV_BY_ROLE[role];
@@ -133,6 +139,24 @@ export const DashboardLayout: React.FC = () => {
     setResetConfirmOpen(false);
     closePopovers();
     toast.success('Demo data reset', 'All visits, stock batches, and bills restored.');
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwSaving(true);
+    try {
+      await services.auth.changePassword(currPw, newPw);
+      toast.success('Password updated', 'Please sign in again with your new password.');
+      setPwOpen(false);
+      setCurrPw('');
+      setNewPw('');
+      await logout();
+      navigate('/login');
+    } catch (err) {
+      toast.error('Could not update password', err instanceof Error ? err.message : undefined);
+    } finally {
+      setPwSaving(false);
+    }
   };
 
   return (
@@ -293,6 +317,9 @@ export const DashboardLayout: React.FC = () => {
                   <Link to="/" onClick={closePopovers} className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-xs text-ink hover:bg-subtle/70">
                     <ClipboardList className="h-3.5 w-3.5" /> Public Clinic Site
                   </Link>
+                  <button type="button" onClick={() => { closePopovers(); setPwOpen(true); }} className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-xs text-ink hover:bg-subtle/70">
+                    <KeyRound className="h-3.5 w-3.5" /> Change Password
+                  </button>
                   {ENV.useMocks && (
                     <button type="button" onClick={() => { closePopovers(); setResetConfirmOpen(true); }} className="flex w-full items-center gap-2 rounded-control px-3 py-2 text-xs text-warm hover:bg-warm-soft">
                       <RefreshCw className="h-3.5 w-3.5" /> Reset Demo Data
@@ -379,6 +406,25 @@ export const DashboardLayout: React.FC = () => {
         onConfirm={handleReset}
         onCancel={() => setResetConfirmOpen(false)}
       />
+
+      <Modal open={pwOpen} onClose={() => setPwOpen(false)} title="Change Password" size="sm">
+        <form onSubmit={handleChangePassword} className="space-y-3.5">
+          <FormField label="Current Password" required>
+            <Input required type="password" value={currPw} onChange={(e) => setCurrPw(e.target.value)} autoComplete="current-password" />
+          </FormField>
+          <FormField label="New Password" required hint="Minimum 8 characters. Signs out other devices.">
+            <Input required minLength={8} type="password" value={newPw} onChange={(e) => setNewPw(e.target.value)} autoComplete="new-password" />
+          </FormField>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setPwOpen(false)} className="rounded-full border border-line-strong px-4 py-2 text-xs font-semibold text-ink hover:bg-subtle">
+              Cancel
+            </button>
+            <button type="submit" disabled={pwSaving} className="rounded-full bg-primary px-5 py-2 text-xs font-semibold text-ink-inverse hover:bg-primary-hover disabled:opacity-50">
+              {pwSaving ? 'Updating...' : 'Update Password'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

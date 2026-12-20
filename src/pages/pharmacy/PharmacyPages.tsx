@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
-import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, CreditCard, PackagePlus, Pill, Printer } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, CheckCircle2, CreditCard, PackagePlus, Pill, Plus, Printer, Trash2 } from 'lucide-react';
 import { CLINIC_CONFIG, formatMoney, type PaymentMethod } from '@/config/clinic';
 import { computeInventoryAlerts, daysUntilExpiry, getMedicineAvailableStock, sortBatchesFEFO, suggestFefoAllocation } from '@/domain/fefo';
 import { services } from '@/services';
@@ -352,6 +352,17 @@ export const PharmacyInventoryPage: React.FC = () => {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [addOpen, setAddOpen] = useState(false);
+  const [medOpen, setMedOpen] = useState(false);
+  const [medForm, setMedForm] = useState({
+    name: '',
+    genericName: '',
+    category: 'General',
+    form: 'tablet' as Medicine['form'],
+    strength: '',
+    unit: 'tab',
+    lowStockThreshold: 20,
+    allergyTagsText: '',
+  });
 
   const { data, loading } = useAsyncData(async () => {
     const [medRes, batchRes] = await Promise.all([
@@ -413,12 +424,39 @@ export const PharmacyInventoryPage: React.FC = () => {
     }
   };
 
+  const handleAddMedicine = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await services.inventory.addMedicine({
+        name: medForm.name,
+        genericName: medForm.genericName,
+        category: medForm.category,
+        form: medForm.form,
+        strength: medForm.strength,
+        unit: medForm.unit,
+        lowStockThreshold: medForm.lowStockThreshold,
+        allergyTags: medForm.allergyTagsText.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+      });
+      notifyDataChanged();
+      toast.success('Medicine added', `${res.data.name} is now available in Rx builder & inventory.`);
+      setMedOpen(false);
+      setMedForm({ name: '', genericName: '', category: 'General', form: 'tablet', strength: '', unit: 'tab', lowStockThreshold: 20, allergyTagsText: '' });
+    } catch (err) {
+      toast.error('Failed to add medicine', err instanceof Error ? err.message : undefined);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title="Medicine Inventory & Batches"
         subtitle="Track batch numbers, expiry dates, and FEFO stock separately from the medicine catalog."
-        actions={<Button leftIcon={<PackagePlus className="h-4 w-4" />} onClick={() => setAddOpen(true)}>Receive Batch</Button>}
+        actions={
+          <>
+            <Button variant="outline" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setMedOpen(true)}>Add Medicine</Button>
+            <Button leftIcon={<PackagePlus className="h-4 w-4" />} onClick={() => setAddOpen(true)}>Receive Batch</Button>
+          </>
+        }
       />
       <DataTable
         rows={meds}
@@ -446,11 +484,46 @@ export const PharmacyInventoryPage: React.FC = () => {
           </div>
         </form>
       </Modal>
+
+      <Modal open={medOpen} onClose={() => setMedOpen(false)} title="Add Medicine to Catalog">
+        <form onSubmit={handleAddMedicine} className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="Brand / Display Name" required><Input required value={medForm.name} onChange={(e) => setMedForm((f) => ({ ...f, name: e.target.value }))} placeholder="e.g. Dolo 650mg" /></FormField>
+            <FormField label="Generic Name" required><Input required value={medForm.genericName} onChange={(e) => setMedForm((f) => ({ ...f, genericName: e.target.value }))} placeholder="e.g. Paracetamol" /></FormField>
+            <FormField label="Category" required><Input required value={medForm.category} onChange={(e) => setMedForm((f) => ({ ...f, category: e.target.value }))} placeholder="Analgesic" /></FormField>
+            <FormField label="Strength" required><Input required value={medForm.strength} onChange={(e) => setMedForm((f) => ({ ...f, strength: e.target.value }))} placeholder="650mg" /></FormField>
+            <FormField label="Form">
+              <Select
+                value={medForm.form}
+                onChange={(e) => setMedForm((f) => ({ ...f, form: e.target.value as Medicine['form'] }))}
+                options={[
+                  { value: 'tablet', label: 'Tablet' },
+                  { value: 'capsule', label: 'Capsule' },
+                  { value: 'syrup', label: 'Syrup' },
+                  { value: 'drops', label: 'Drops' },
+                  { value: 'injection', label: 'Injection' },
+                  { value: 'ointment', label: 'Ointment' },
+                ]}
+              />
+            </FormField>
+            <FormField label="Low Stock Alert Threshold"><Input type="number" min={1} value={medForm.lowStockThreshold} onChange={(e) => setMedForm((f) => ({ ...f, lowStockThreshold: Number(e.target.value) }))} /></FormField>
+          </div>
+          <FormField label="Allergy Tags (comma-separated)" hint="Used for automatic drug-allergy alerts in Consultation (e.g. penicillin, nsaid).">
+            <Input value={medForm.allergyTagsText} onChange={(e) => setMedForm((f) => ({ ...f, allergyTagsText: e.target.value }))} placeholder="Optional" />
+          </FormField>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setMedOpen(false)}>Cancel</Button>
+            <Button type="submit">Save Medicine</Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
 
 export const PharmacyAlertsPage: React.FC = () => {
+  const { actor } = useAuth();
+  const toast = useToast();
   const [tab, setTab] = useState('expired');
   const { data, loading } = useAsyncData(async () => {
     const [medRes, batchRes, cfgRes] = await Promise.all([
@@ -463,6 +536,17 @@ export const PharmacyAlertsPage: React.FC = () => {
 
   if (loading || !data) return <Skeleton className="h-64 w-full" />;
   const alerts = computeInventoryAlerts(data.medicines, data.batches, data.settings.expiryUrgentDays, data.settings.expiryWarningDays);
+
+  const writeOffExpired = async (batchId: string, qty: number, batchNumber: string) => {
+    if (!actor) return;
+    try {
+      await services.inventory.adjustBatchQty(batchId, -qty, 'Expired batch write-off', actor);
+      notifyDataChanged();
+      toast.success('Expired batch written off', `Cleared ${qty} units from ${batchNumber} (logged in Audit).`);
+    } catch (err) {
+      toast.error('Write-off failed', err instanceof Error ? err.message : undefined);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -479,9 +563,14 @@ export const PharmacyAlertsPage: React.FC = () => {
       />
       <div className="space-y-3">
         {tab === 'expired' && alerts.expired.map(({ batch, medicine, daysLeft }) => (
-          <Card key={batch.id} className="flex items-center justify-between border-status-danger/30 bg-status-danger-bg/30">
+          <Card key={batch.id} className="flex flex-wrap items-center justify-between gap-3 border-status-danger/30 bg-status-danger-bg/30">
             <div><div className="font-semibold text-ink">{medicine?.name}</div><div className="text-xs text-ink-muted font-mono">Batch {batch.batchNumber} • Expired {Math.abs(daysLeft)}d ago</div></div>
-            <Badge tone="danger">{batch.quantityOnHand} blocked</Badge>
+            <div className="flex items-center gap-2">
+              <Badge tone="danger">{batch.quantityOnHand} blocked</Badge>
+              <Button size="sm" variant="outline" leftIcon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => writeOffExpired(batch.id, batch.quantityOnHand, batch.batchNumber)}>
+                Write Off
+              </Button>
+            </div>
           </Card>
         ))}
         {tab === '30d' && alerts.expiring30.map(({ batch, medicine, daysLeft }) => (

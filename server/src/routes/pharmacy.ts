@@ -60,6 +60,35 @@ pharmacyRouter.get(
   })
 );
 
+const addMedicineBody = z.object({
+  name: z.string().min(2),
+  genericName: z.string().min(2),
+  category: z.string().min(2),
+  form: z.enum(['tablet', 'capsule', 'syrup', 'drops', 'injection', 'ointment']).default('tablet'),
+  strength: z.string().min(1),
+  unit: z.string().min(1).default('tab'),
+  lowStockThreshold: z.number().int().min(1).default(20),
+  allergyTags: z.array(z.string()).default([]),
+});
+
+pharmacyRouter.post(
+  '/inventory/medicines',
+  requireAuth,
+  requirePermission('inventory:write'),
+  asyncHandler(async (req, res) => {
+    const input = addMedicineBody.parse(req.body);
+    const med = await MedicineModel.create({ ...input, active: true });
+    await recordAudit(
+      req.user!,
+      'stock.adjusted',
+      'batch',
+      String(med._id),
+      `Added medicine to catalog: ${med.name} (${med.genericName})`
+    );
+    res.status(201).json({ data: med.toJSON() });
+  })
+);
+
 const addBatchBody = z.object({
   medicineId: z.string().min(1),
   batchNumber: z.string().min(2),

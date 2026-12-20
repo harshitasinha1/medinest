@@ -610,6 +610,14 @@ export const mockServices: MediNestServices = {
       list.sort((a, b) => a.name.localeCompare(b.name));
       return paginate(list, params);
     },
+    async addMedicine(input) {
+      await simulateNetwork();
+      const db = getDb();
+      const med: Medicine = { ...input, id: uid('med'), active: true };
+      db.medicines.unshift(med);
+      persistDb();
+      return { data: { ...med } };
+    },
     async listBatches(medicineId) {
       await simulateNetwork();
       let list = [...getDb().batches];
